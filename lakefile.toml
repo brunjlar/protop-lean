@@ -1,0 +1,14 @@
+name = "protop-lean"
+version = "1.0.0"
+defaultTargets = ["Protop", "protop"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "Protop"
+
+[[lean_exe]]
+name = "protop"
+root = "Main"

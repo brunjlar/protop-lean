@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Build, Demo, Probes, and Axiom Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd time
+
+      - name: Verify Lean toolchain pin consistency
+        run: |
+          python3 - << 'PY'
+          import base64, re, sys
+          with open("lean-toolchain", "r") as f:
+              tc = f.read().strip()
+          if tc != "leanprover/lean4:v4.29.0":
+              raise SystemExit(f"Unexpected lean-toolchain: {tc}")
+          with open("nix/lean4-bin.nix", "r") as f:
+              nix_src = f.read()
+          m = re.search(r'sha256-([A-Za-z0-9+/=]+)', nix_src)
+          if not m:
+              raise SystemExit("Could not find sha256 pin in nix/lean4-bin.nix")
+          nix_hex = base64.b64decode(m.group(1)).hex()
+          expected = "089f7e513ed3e9436d191f4986330c0b53809c86b5997f5eb7f25550c374fa48"
+          if nix_hex != expected:
+              raise SystemExit(f"Hash mismatch: nix has {nix_hex}, CI expects {expected}")
+          print(f"Verified pinned Lean 4.29.0 SHA-256: {nix_hex}")
+          PY
+
+      - name: Cache pinned Lean 4.29.0 toolchain
+        id: cache-lean
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/lean-4.29.0-linux
+          key: lean-4.29.0-linux-089f7e513ed3e9436d191f4986330c0b53809c86b5997f5eb7f25550c374fa48
+
+      - name: Download and verify Lean 4.29.0 release
+        if: steps.cache-lean.outputs.cache-hit != 'true'
+        run: |
+          cd "${{ runner.temp }}"
+          curl -fLsS -o lean-4.29.0-linux.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.29.0/lean-4.29.0-linux.tar.zst
+          echo "089f7e513ed3e9436d191f4986330c0b53809c86b5997f5eb7f25550c374fa48  lean-4.29.0-linux.tar.zst" | sha256sum -c -
+          tar --zstd -xf lean-4.29.0-linux.tar.zst
+          rm -f lean-4.29.0-linux.tar.zst
+
+      - name: Add Lean 4.29.0 to PATH
+        run: |
+          echo "${{ runner.temp }}/lean-4.29.0-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Check toolchain versions
+        run: |
+          lean --version
+          lake --version
+
+      - name: Run full verification suite
+        run: |
+          chmod +x scripts/check.sh
+          ./scripts/check.sh

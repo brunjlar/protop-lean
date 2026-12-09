@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: "protop-lean: Protop in Lean 4"
+message: "If you use or cite protop-lean, please cite this metadata and release v1.0.0."
+type: software
+authors:
+  - family-names: "Brünjes"
+    given-names: "Lars"
+repository-code: "https://github.com/brunjlar/protop-lean"
+license: "MIT"
+version: "1.0.0"
+date-released: "2026-12-10"
+abstract: >-
+  Lean 4 formalization and executable untyped CEK realizer VM for Protop, a
+  computational internal-topos language with finite limits, exponentials, NNO,
+  and subobject classifier, together with machine-checked CEK realizability
+  soundness, free-topos bi-initiality, pure syntactic canonicity and
+  DAG-certified proof checking, the Uniform Representation Theorem across all
+  five primitive shapes, and zero-axiom executable certified point readback.
+keywords:
+  - "lean4"
+  - "elementary-topos"
+  - "free-topos"
+  - "canonicity"
+  - "realizability"
+  - "constructive-mathematics"
